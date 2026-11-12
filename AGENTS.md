@@ -28,3 +28,4 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+- Storefront settings (Kiwify checkout, Meta Pixel, policy links) come from public VITE_* values via src/lib/site-config.ts; empty values keep the safe 'not yet available' fallbacks. Why: ported from the original static site's config.
