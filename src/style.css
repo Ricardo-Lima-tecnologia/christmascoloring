@@ -1651,3 +1651,45 @@ h1 em, h2 em, h3 em {
     font-size: 12px;
   }
 }
+
+/* Full-width announcement with readable type and enough vertical space. */
+.announcement {
+  width: 100%;
+  max-width: none;
+  min-height: 64px;
+  padding: 16px 24px;
+  gap: 16px;
+  background: #174b38;
+  color: #fff;
+  font-family: var(--font-readable);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  text-align: center;
+}
+.announcement > span {
+  min-width: 0;
+  text-wrap: balance;
+}
+.announcement svg {
+  width: 18px;
+  height: 18px;
+  color: #f0d58d;
+}
+@media (max-width: 767px) {
+  .announcement {
+    min-height: 64px;
+    padding: 14px 18px;
+    gap: 10px;
+    font-size: 15px;
+    letter-spacing: 0.01em;
+  }
+  .announcement > span {
+    flex: 0 1 auto;
+  }
+  .announcement svg {
+    width: 16px;
+    height: 16px;
+  }
+}
