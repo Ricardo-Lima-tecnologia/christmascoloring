@@ -49,16 +49,12 @@ function ProductVisual({ small = false }: { small?: boolean }) {
   return (
     <figure className={`product-visual ${small ? 'product-visual--small' : ''}`}>
       <div className="product-visual-frame">
-        <div className="product-visual-badge">
-          <Sparkles size={14} aria-hidden="true" />
-          <span>100 Pages + 20 FREE Cards · Ready to Print</span>
-        </div>
         <img
-          src="/images/christmas-workshop.webp"
+          src="/images/christmas-coloring-bundle.webp"
           alt="Premium printable Christmas coloring sheets and holiday cards arranged with crayons on a festive wooden table"
-          width="1376"
-          height="768"
-          srcSet="/images/christmas-workshop-420.webp 420w, /images/christmas-workshop-700.webp 700w, /images/christmas-workshop.webp 1400w"
+          width="1536"
+          height="1024"
+          srcSet="/images/christmas-coloring-bundle-420.webp 420w, /images/christmas-coloring-bundle-700.webp 700w, /images/christmas-coloring-bundle-1100.webp 1100w, /images/christmas-coloring-bundle.webp 1536w"
           sizes={small ? "(max-width: 767px) calc(100vw - 44px), 480px" : "(max-width: 767px) calc(100vw - 44px), (max-width: 1220px) 48vw, 620px"}
           fetchPriority={small ? 'auto' : 'high'}
           loading={small ? 'lazy' : 'eager'}
