@@ -13,12 +13,12 @@ function kiwifyUrl(raw?: string): string | null {
 }
 
 export const siteConfig = {
-  checkout: kiwifyUrl(env.VITE_KIWIFY_CHECKOUT_URL),
-  pixel: /^\d{5,20}$/.test(env.VITE_META_PIXEL_ID || "") ? (env.VITE_META_PIXEL_ID as string) : null,
-  contact: (env.VITE_CONTACT_EMAIL as string) || "",
-  privacy: (env.VITE_PRIVACY_URL as string) || "",
-  terms: (env.VITE_TERMS_URL as string) || "",
-  refund: (env.VITE_REFUND_URL as string) || "",
+  checkout: kiwifyUrl(env["VITE_KIWIFY_CHECKOUT_URL"]),
+  pixel: /^\d{5,20}$/.test(env["VITE_META_PIXEL_ID"] || "") ? (env["VITE_META_PIXEL_ID"] as string) : null,
+  contact: (env["VITE_CONTACT_EMAIL"] as string) || "",
+  privacy: (env["VITE_PRIVACY_URL"] as string) || "",
+  terms: (env["VITE_TERMS_URL"] as string) || "",
+  refund: (env["VITE_REFUND_URL"] as string) || "",
 };
 
 export { kiwifyUrl };
