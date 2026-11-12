@@ -299,19 +299,9 @@ export function ChristmasLanding() {
           <p>A little creativity. A little togetherness.<br />A more colorful Christmas.</p>
         </div>
         <div className="footer-links">
-          {links.map(([label, href]) =>
-            href ? <a key={label} href={href}>{label}</a> : (
-              <button key={label} onClick={() => {
-                const el = document.getElementById("policy-note");
-                el?.scrollIntoView({ behavior: "smooth" }); el?.focus();
-              }}>{label}</button>
-            ),
-          )}
-          <a href="#digital">Digital Product Information</a>
+          {links.filter(([, href]) => href).map(([label, href]) => <a key={label} href={href}>{label}</a>)}
           {cfg.pixel && <button onClick={() => saveConsent("")}>Cookie preferences</button>}
         </div>
-        <p id="digital">Digital product only. No physical items are shipped. Payments and PDF delivery are handled by Kiwify.</p>
-        <p id="policy-note" tabIndex={-1}>Seller contact, privacy, license, and refund details have not yet been published. Please review these details before purchase.</p>
       </footer>
       {cfg.pixel && consent === "" && (
         <aside className="consent" aria-label="Marketing cookie preferences">
