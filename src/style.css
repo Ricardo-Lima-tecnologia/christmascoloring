@@ -1693,3 +1693,60 @@ h1 em, h2 em, h3 em {
     height: 16px;
   }
 }
+
+/* Header and section labels remain readable without changing the brand. */
+.site-header {
+  flex-wrap: wrap;
+}
+.brand-caption {
+  font-family: var(--font-readable);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  color: #174b38;
+}
+.site-header nav {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.site-header nav a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.header-link {
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 44px;
+}
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 1.6;
+}
+@media (min-width: 768px) and (max-width: 1000px) {
+  .site-header nav {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 24px;
+  }
+}
+@media (max-width: 767px) {
+  .brand-caption {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+  .header-link {
+    font-size: 13px;
+    padding: 10px 12px;
+  }
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+}
