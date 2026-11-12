@@ -1,0 +1,8 @@
+[
+{"capability":"code","source":"compiled static bundle (no source)","outcome":"rebuilt from bundle","status":"done","next_action":"none"},
+{"capability":"schema/records/auth","source":"none (static site)","outcome":"not applicable","status":"verified","next_action":"none"},
+{"capability":"kiwify checkout link","source":"VITE_KIWIFY_CHECKOUT_URL (empty in the uploaded build)","outcome":"preserved as config; button disabled until set","status":"pending","next_action":"user supplies Kiwify checkout URL"},
+{"capability":"meta pixel with consent","source":"VITE_META_PIXEL_ID (empty in build)","outcome":"preserved; consent banner shows once ID set","status":"pending","next_action":"user supplies Pixel ID (optional)"},
+{"capability":"contact/privacy/terms/refund links","source":"VITE_* (empty in build)","outcome":"preserved with fallback note","status":"pending","next_action":"user supplies links (optional)"},
+{"capability":"page previews","source":"empty list in build","outcome":"placeholder kept as in original","status":"accepted","next_action":"none"}
+]
