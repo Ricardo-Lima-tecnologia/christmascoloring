@@ -4,6 +4,7 @@ import {
   Printer, Scissors, ShieldCheck, Sparkles, Star, TreePine, X, ZoomIn,
 } from "lucide-react";
 import { siteConfig as cfg } from "@/lib/site-config";
+import { withCampaignParams } from "@/lib/checkout-campaign";
 
 type Preview = { src: string; alt: string; category: string };
 const previews: Preview[] = [];
@@ -55,7 +56,7 @@ function Cta({ children = "GET INSTANT ACCESS — $18" }: { children?: ReactNode
   return (
     <div className="cta-wrap">
       {cfg.checkout ? (
-        <a className="cta" href={cfg.checkout} rel="nofollow">{children}<ArrowRight size={18} /></a>
+        <a className="cta" href={cfg.checkout} rel="nofollow" onClick={(event) => { if (cfg.checkout) event.currentTarget.href = withCampaignParams(cfg.checkout, window.location.search); }}>{children}<ArrowRight size={18} /></a>
       ) : (
         <button className="cta" disabled>Purchase not yet available<ArrowRight size={18} /></button>
       )}
