@@ -227,7 +227,7 @@ export function ChristmasLanding() {
           </div>
           <div className="category-grid">
             {themes.map((t, i) => {
-              const Icon = themeIcons[i];
+              const Icon = themeIcons[i] ?? Gift;
               return (
                 <article key={t}>
                   <span className="category-icon"><Icon size={30} strokeWidth={1.3} /></span>
