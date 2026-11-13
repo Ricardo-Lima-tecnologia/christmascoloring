@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {ArrowRight, Gift, Heart, House, Image as ImageIcon, Snowflake, Sparkles, TreePine, X, ZoomIn} from 'lucide-react';
+import {ArrowRight, Gift, Heart, Image as ImageIcon, Sparkles, TreePine, X, ZoomIn} from 'lucide-react';
 import {comparison, config, previews} from '../config';
 import './media.css';
 
@@ -34,9 +34,6 @@ const themes: ThemeItem[] = [
     image: '/images/preview-reindeer.webp',
     alt: 'Adorable Christmas reindeer with scarf and smiling snowman printable coloring page',
   },
-  {category: 'Snowmen & Winter Scenes', title: 'Winter Wonderland', description: 'Snowy days, cozy creative moments.', Icon: Snowflake},
-  {category: 'Gifts & Gingerbread', title: 'Gifts & Gingerbread', description: 'Sweet little holiday favorites.', Icon: House},
-  {category: 'Christmas Cut-Out Designs', title: 'Holiday Decorations', description: 'The little details that make it Christmas.', Icon: Sparkles},
 ];
 
 export function VslSection() {
@@ -161,7 +158,7 @@ export function ProductShowcase() {
             );
           })}
         </div>
-        <p className="showcase-disclosure"><ImageIcon size={14}/> Includes authentic printable coloring pages like Santa above, plus 99 more festive designs.</p>
+        <p className="showcase-disclosure"><ImageIcon size={14}/> Real printable pages from the collection: 100 festive coloring sheets ready to print at home.</p>
       </>}
       {comparison && <div className="showcase-comparison">
         <div>
