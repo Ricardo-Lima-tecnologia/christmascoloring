@@ -104,10 +104,10 @@ const benefits: BenefitItem[] = [
     title: 'Warm Memories Made Around the Table',
   },
   {
-    Icon: Printer,
-    tag: 'Home Convenience',
+    image: '/images/benefit-print.webp',
+    imageSrcSet: '/images/benefit-print-400.webp 400w, /images/benefit-print-600.webp 600w, /images/benefit-print.webp 1024w',
+    alt: 'Smiling mother and young boy holding a colorful homemade Christmas card',
     title: 'Download in Seconds, Print Anytime',
-    text: 'No driving to crowded toy stores or waiting days for shipping. Simply download your high-resolution PDFs and print exactly what you need, whenever the holiday mood strikes.',
   },
   {
     Icon: Users,
