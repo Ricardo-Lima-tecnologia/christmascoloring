@@ -3,8 +3,23 @@ import {ArrowRight, Gift, Heart, House, Image as ImageIcon, Snowflake, Sparkles,
 import {comparison, config, previews} from '../config';
 import './media.css';
 
-const themes = [
-  {category: 'Santa Claus & Elves', title: 'Santa & His Helpers', description: 'A little North Pole cheer.', Icon: Gift},
+type ThemeItem = {
+  category: string;
+  title: string;
+  description: string;
+  Icon?: typeof Gift;
+  image?: string;
+  alt?: string;
+};
+
+const themes: ThemeItem[] = [
+  {
+    category: 'Santa Claus & Elves',
+    title: 'Santa & His Helpers',
+    description: 'A little North Pole cheer.',
+    image: '/images/preview-santa.webp',
+    alt: 'Santa Claus printable Christmas coloring page with sack of gifts',
+  },
   {category: 'Reindeer & Christmas Animals', title: 'Festive Animal Friends', description: 'Reindeer and Christmas companions.', Icon: Heart},
   {category: 'Christmas Trees & Ornaments', title: 'Trees & Ornaments', description: 'Decorate the season in your own colors.', Icon: TreePine},
   {category: 'Snowmen & Winter Scenes', title: 'Winter Wonderland', description: 'Snowy days, cozy creative moments.', Icon: Snowflake},
@@ -101,19 +116,40 @@ export function ProductShowcase() {
         <p className="showcase-swipe">Swipe to explore the collection <ArrowRight size={14}/></p>
       </> : <>
         <div className="showcase-themes">
-          {themes.map(({title, description, Icon}, index) => <article className="showcase-theme" key={title}>
-            <div className="showcase-theme-art" aria-hidden="true">
-              <span className="showcase-theme-number">0{index + 1}</span>
-              <span className="showcase-art-dot showcase-art-dot-one"/>
-              <Icon strokeWidth={1.1}/>
-              <Sparkles className="showcase-art-sparkle" strokeWidth={1}/>
-              <span className="showcase-art-dot showcase-art-dot-two"/>
-            </div>
-            <h3>{title}</h3>
-            <p>{description}</p>
-          </article>)}
+          {themes.map((theme, index) => {
+            if (theme.image) {
+              return (
+                <article className="showcase-theme showcase-theme--image" key={theme.category}>
+                  <div className="showcase-theme-image-wrap">
+                    <img
+                      src={theme.image}
+                      alt={theme.alt || 'Santa Claus printable coloring page'}
+                      width="768"
+                      height="1024"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </div>
+                </article>
+              );
+            }
+            const { title, description, Icon } = theme;
+            return (
+              <article className="showcase-theme" key={title}>
+                <div className="showcase-theme-art" aria-hidden="true">
+                  <span className="showcase-theme-number">0{index + 1}</span>
+                  <span className="showcase-art-dot showcase-art-dot-one"/>
+                  {Icon && <Icon strokeWidth={1.1}/>}
+                  <Sparkles className="showcase-art-sparkle" strokeWidth={1}/>
+                  <span className="showcase-art-dot showcase-art-dot-two"/>
+                </div>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </article>
+            );
+          })}
         </div>
-        <p className="showcase-disclosure"><ImageIcon size={14}/> Theme illustrations only. Actual page previews will be added from the product files.</p>
+        <p className="showcase-disclosure"><ImageIcon size={14}/> Includes authentic printable coloring pages like Santa above, plus 99 more festive designs.</p>
       </>}
       {comparison && <div className="showcase-comparison">
         <div>
