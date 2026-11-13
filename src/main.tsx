@@ -3,11 +3,12 @@ import { createRoot } from 'react-dom/client';
 import {
   ArrowRight, Check, ChevronDown, Clock, Download, Gift, Heart, Mail,
   MonitorOff, Palette, Printer, ShieldCheck, Sparkles, Star, TreePine,
-  Users, FileText, Smile,
+  Users, FileText, Smile, Menu, X,
 } from 'lucide-react';
 import { config, getCheckoutUrl, product } from './config';
 import { enablePixel, trackCheckout } from './pixel';
 import { ProductShowcase, VslSection } from './components/Media';
+import { Snow } from './components/Snow';
 import './style.css';
 
 type CTAProps = { children?: React.ReactNode; compact?: boolean; className?: string };
@@ -15,23 +16,78 @@ function PurchaseCTA({ children = 'YES! GET MY CHRISTMAS BUNDLE NOW 🎄', compa
   const href = getCheckoutUrl();
   return (
     <div className={`purchase-cta ${compact ? 'purchase-cta--compact' : ''} ${className}`}>
-      {href ? (
-        <a className="cta" href={href} onClick={trackCheckout} rel="nofollow">
-          <span>{children}</span>
-          <ArrowRight size={18} aria-hidden="true" />
-        </a>
-      ) : (
-        <button className="cta" type="button" disabled>
-          <span>{children}</span>
-          <ArrowRight size={18} aria-hidden="true" />
-        </button>
-      )}
+      {/* Without a Kiwify link the button scrolls to the offer section instead of being dead. */}
+      <a className="cta" href={href ?? '#offer'} onClick={href ? trackCheckout : undefined} rel="nofollow">
+        <span>{children}</span>
+        <ArrowRight size={18} aria-hidden="true" />
+      </a>
       {!compact && (
         <div className="cta-trust-badge">
           <ShieldCheck size={14} aria-hidden="true" />
           <span>{href ? 'Secure Kiwify checkout · Instant digital download · 20 free cards included' : 'Kiwify checkout coming soon · 20 free bonus cards included'}</span>
         </div>
       )}
+    </div>
+  );
+}
+
+function daysUntilChristmas(now = new Date()) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const christmas = new Date(now.getFullYear(), 11, 25);
+  return Math.round((christmas.getTime() - today.getTime()) / 86_400_000);
+}
+
+function useNow(intervalMs = 1000) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), intervalMs);
+    return () => window.clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}
+
+function ChristmasCountdown({ now }: { now: Date }) {
+  const remaining = Math.max(0, new Date(now.getFullYear(), 11, 25).getTime() - now.getTime());
+  const total = Math.floor(remaining / 1000);
+  const parts: [number, string][] = [
+    [Math.floor(total / 86400), 'Days'],
+    [Math.floor((total % 86400) / 3600), 'Hours'],
+    [Math.floor((total % 3600) / 60), 'Min'],
+    [total % 60, 'Sec'],
+  ];
+  return (
+    <div className="countdown" role="timer" aria-label={`${parts[0][0]} days and ${parts[1][0]} hours until Christmas`}>
+      {parts.map(([value, label], index) => (
+        <React.Fragment key={label}>
+          {index > 0 && <span className="countdown-sep" aria-hidden="true">:</span>}
+          <span className="countdown-box" aria-hidden="true">
+            <span className="countdown-value">{String(value).padStart(2, '0')}</span>
+            <span className="countdown-label">{label}</span>
+          </span>
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
+function UrgencyBanner() {
+  const now = useNow();
+  const days = daysUntilChristmas(now);
+  const headline = days > 1 ? <>Only <span className="urgency-count">{days} days</span> until Christmas!</>
+    : days === 1 ? <>Christmas is <span className="urgency-count">tomorrow!</span></>
+    : days === 0 ? <>It&apos;s <span className="urgency-count">Christmas Day!</span></>
+    : <>Keep the <span className="urgency-count">holiday magic</span> going!</>;
+  return (
+    <div className="urgency-banner" role="note">
+      <div className="urgency-head">
+        <Clock size={26} className="urgency-icon" aria-hidden="true" />
+        <strong className="urgency-title">{headline}</strong>
+      </div>
+      {days > 0 && <ChristmasCountdown now={now} />}
+      <div className="urgency-foot">
+        <span className="urgency-text">Download now and your kids can start coloring <b>in the next 5 minutes</b>.</span>
+        <span className="urgency-pointer" aria-hidden="true">👇</span>
+      </div>
     </div>
   );
 }
@@ -156,6 +212,43 @@ function App() {
   });
   const [footerVisible, setFooterVisible] = useState(false);
   const footer = useRef<HTMLElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [chaserDismissed, setChaserDismissed] = useState(() => {
+    try { return sessionStorage.getItem('chaser-dismissed') === '1'; } catch { return false; }
+  });
+
+  // The chaser appears as soon as the visitor starts scrolling and then stays put.
+  const [pastHero, setPastHero] = useState(false);
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setPastHero(window.scrollY > 120);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
+  function dismissChaser() {
+    setChaserDismissed(true);
+    try { sessionStorage.setItem('chaser-dismissed', '1'); } catch { /* Session preference only. */ }
+  }
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (event: KeyboardEvent) => {if (event.key === 'Escape') setMenuOpen(false);};
+    const closeOnWide = () => {if (window.innerWidth > 1100) setMenuOpen(false);};
+    window.addEventListener('keydown', close);
+    window.addEventListener('resize', closeOnWide);
+    return () => {window.removeEventListener('keydown', close); window.removeEventListener('resize', closeOnWide);};
+  }, [menuOpen]);
 
   useEffect(() => {
     if (consent === 'yes') enablePixel();
@@ -164,9 +257,7 @@ function App() {
 
   useEffect(() => {
     if (!footer.current || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(([entry]) => setFooterVisible(entry.isIntersecting), {
-      rootMargin: '0px 0px 100px 0px',
-    });
+    const observer = new IntersectionObserver(([entry]) => setFooterVisible(entry.isIntersecting));
     observer.observe(footer.current);
     return () => observer.disconnect();
   }, []);
@@ -194,9 +285,10 @@ function App() {
       </div>
 
       {/* Main Header */}
-      <header className="site-header">
+      <header className="site-header site-header--festive">
+        <Snow />
         <Brand />
-        <nav aria-label="Main navigation">
+        <nav id="main-nav" aria-label="Main navigation" className={menuOpen ? 'is-open' : undefined} onClick={event => {if ((event.target as HTMLElement).closest('a')) setMenuOpen(false);}}>
           <a href="#inside">What’s Included</a>
           <a href="#bonus">Free Bonus Cards</a>
           <a href="#benefits">Why Parents Love It</a>
@@ -207,6 +299,9 @@ function App() {
           <span>Get The Bundle · {product.formattedPrice}</span>
           <ArrowRight size={15} aria-hidden="true" />
         </a>
+        <button type="button" className="menu-toggle" aria-controls="main-nav" aria-expanded={menuOpen} aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen(open => !open)}>
+          {menuOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
+        </button>
       </header>
 
       <main id="main">
@@ -223,7 +318,7 @@ function App() {
             </h1>
 
             <p className="hero-lead">
-              Keep little hands happily engaged all holiday season with 100 adorable, ready-to-print Christmas coloring pages — <strong>PLUS 20 foldable holiday greeting cards included completely free!</strong>
+              <strong>PLUS 20 foldable holiday greeting cards included completely free!</strong>
             </p>
 
             <div className="hero-checklist">
@@ -233,7 +328,7 @@ function App() {
               </div>
               <div className="hero-checklist-item hero-checklist-item--bonus">
                 <Gift size={18} className="bonus-icon" aria-hidden="true" />
-                <span><strong>FREE BONUS: 20 Holiday Cards</strong> for kids to color, personalize & gift</span>
+                <span><strong>FREE BONUS: 20 Holiday Cards</strong> to gift to the family</span>
               </div>
               <div className="hero-checklist-item">
                 <Printer size={18} className="check-icon" aria-hidden="true" />
@@ -259,7 +354,8 @@ function App() {
               </div>
             </div>
 
-            <PurchaseCTA className="hero-cta">YES! GET MY CHRISTMAS BUNDLE (US$18) 🎄</PurchaseCTA>
+            <UrgencyBanner />
+            <PurchaseCTA className="hero-cta cta-attention">YES! GET MY CHRISTMAS BUNDLE (US$18) 🎄</PurchaseCTA>
           </div>
 
           <div className="hero-visual-col">
@@ -270,7 +366,6 @@ function App() {
         {/* TRUST & PRACTICAL VALUE STRIP */}
         <div className="reassurance" aria-label="Key features">
           <span><Download size={19} aria-hidden="true" /> <strong>Instant Download</strong> (PDF)</span>
-          <span><Printer size={19} aria-hidden="true" /> <strong>A4 + US Letter</strong> (Home Printer)</span>
           <span><Gift size={19} aria-hidden="true" /> <strong>20 Free Bonus Cards</strong></span>
           <span><MonitorOff size={19} aria-hidden="true" /> <strong>100% Screen-Free Fun</strong></span>
           <span><Clock size={19} aria-hidden="true" /> <strong>Print Anytime, Forever</strong></span>
@@ -285,21 +380,16 @@ function App() {
         {/* FREE BONUS SECTION */}
         <section id="bonus" className="bonus-section" aria-labelledby="bonus-title">
           <div className="section bonus-layout">
-            <div className="bonus-art-card">
-              <div className="bonus-ribbon-tag">FREE BONUS INCLUDED</div>
-              <div className="bonus-cards-preview">
-                <div className="bonus-mockup bonus-mockup--back">
-                  <TreePine size={64} strokeWidth={1.2} aria-hidden="true" />
-                  <span>Fold & Gift</span>
-                </div>
-                <div className="bonus-mockup bonus-mockup--front">
-                  <Gift size={40} strokeWidth={1.2} aria-hidden="true" />
-                  <strong>20 Christmas<br /><em>Cards</em></strong>
-                  <span className="bonus-mockup-tag">READY TO COLOR & SIGN</span>
-                  <small>For Grandparents, Teachers & Friends</small>
-                </div>
-              </div>
-              <p className="bonus-art-caption">Included automatically with your 100-page bundle at no extra charge.</p>
+            <div className="bonus-art-card bonus-art-card--image">
+              <img
+                className="bonus-art-image"
+                src="/images/bonus-christmas-cards.webp"
+                alt="20 free bonus Christmas cards with ready-written messages, shown partially colored with Santa, a Christmas tree and a reindeer, free with the 100 coloring page bundle"
+                width="1024"
+                height="1024"
+                loading="lazy"
+                decoding="async"
+              />
             </div>
 
             <div className="bonus-copy">
@@ -486,7 +576,8 @@ function App() {
               <strong className="offer-price-val">{product.formattedPrice}</strong>
             </div>
 
-            <PurchaseCTA>YES! SEND ME MY CHRISTMAS BUNDLE NOW!</PurchaseCTA>
+            <UrgencyBanner />
+            <PurchaseCTA className="cta-attention">YES! SEND ME MY CHRISTMAS BUNDLE NOW!</PurchaseCTA>
 
             <div className="offer-fine">
               <ShieldCheck size={16} aria-hidden="true" />
@@ -598,18 +689,30 @@ function App() {
         </div>
       </footer>
 
-      {/* STICKY MOBILE CTA BAR */}
-      <aside
-        className={`mobile-purchase ${footerVisible || consentOpen ? 'mobile-purchase--hidden' : ''}`}
-        aria-label="Christmas bundle quick purchase"
-        inert={footerVisible || consentOpen ? true : undefined}
-      >
-        <div className="mobile-purchase-info">
-          <strong>100 Pages + 20 FREE Cards</strong>
-          <span>{product.formattedPrice} · {config.checkout ? 'Instant Download' : 'Coming Soon'}</span>
-        </div>
-        <PurchaseCTA compact>GET BUNDLE 🎄</PurchaseCTA>
-      </aside>
+      {/* FLOATING PURCHASE CHASER (all screen sizes) */}
+      {!chaserDismissed && (() => {
+        const hidden = !pastHero || consentOpen;
+        const days = daysUntilChristmas();
+        return (
+          <aside
+            className={`purchase-chaser ${hidden ? 'purchase-chaser--hidden' : ''} ${footerVisible ? 'purchase-chaser--at-footer' : ''}`}
+            aria-label="Quick purchase"
+            inert={hidden ? true : undefined}
+          >
+            <button type="button" className="purchase-chaser-close" aria-label="Hide quick purchase" onClick={dismissChaser}>
+              <X size={14} aria-hidden="true" />
+            </button>
+            <div className="purchase-chaser-head">
+              <span className="purchase-chaser-icon" aria-hidden="true"><Gift size={22} /></span>
+              <div>
+                <strong>100 Pages + 20 FREE Cards</strong>
+                <span>{product.formattedPrice} one-time{days > 0 ? <> · <b>{days} days</b> to Christmas</> : ''}</span>
+              </div>
+            </div>
+            <PurchaseCTA compact className="cta-attention">GET MY BUNDLE NOW 🎄</PurchaseCTA>
+          </aside>
+        );
+      })()}
 
       {/* COOKIE CONSENT BANNER */}
       {consentOpen && (

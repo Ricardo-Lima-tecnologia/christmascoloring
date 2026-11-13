@@ -1,6 +1,7 @@
-import {useEffect, useRef, useState} from 'react';
-import {ArrowRight, Gift, Heart, Image as ImageIcon, Sparkles, TreePine, X, ZoomIn} from 'lucide-react';
+import {useEffect, useRef, useState, type CSSProperties} from 'react';
+import {ArrowRight, Gift, Image as ImageIcon, Sparkles, Volume2, X, ZoomIn} from 'lucide-react';
 import {comparison, config, previews} from '../config';
+import {Snow} from './Snow';
 import './media.css';
 
 type ThemeItem = {
@@ -34,45 +35,90 @@ const themes: ThemeItem[] = [
     image: '/images/preview-reindeer.webp',
     alt: 'Adorable Christmas reindeer with scarf and smiling snowman printable coloring page',
   },
+  {
+    category: 'Christmas Sweets & Treats',
+    title: 'Sweets & Treats',
+    description: 'Gingerbread friends, candy canes and lollipops.',
+    image: '/images/preview-sweets.webp',
+    alt: 'Gingerbread cookies, candy canes and lollipops printable Christmas coloring page',
+  },
 ];
 
 export function VslSection() {
   const viewport = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
+  const player = useRef<HTMLVideoElement>(null);
+  const [preload, setPreload] = useState<'metadata' | 'auto'>('metadata');
   const [failed, setFailed] = useState(false);
+  const [ratio, setRatio] = useState<number|null>(config.videoRatio);
+  const [muted, setMuted] = useState(true);
+  const [frameReady, setFrameReady] = useState(false);
+  const portrait = ratio !== null && ratio < 1;
 
+  // Buffer well before the visitor arrives, then autoplay (muted) only while the video is on screen.
   useEffect(() => {
-    if (!config.video) return;
-    if (!('IntersectionObserver' in window)) {setReady(true); return;}
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {setReady(true); observer.disconnect();}
-    }, {rootMargin: '250px'});
-    if (viewport.current) observer.observe(viewport.current);
-    return () => observer.disconnect();
+    const wrap = viewport.current;
+    if (!config.video || !wrap) return;
+    if (!('IntersectionObserver' in window)) {setPreload('auto'); return;}
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      || (navigator as Navigator & {connection?: {saveData?: boolean}}).connection?.saveData;
+    const warm = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {setPreload('auto'); warm.disconnect();}
+    }, {rootMargin: '1200px 0px'});
+    const play = new IntersectionObserver(([entry]) => {
+      const video = player.current;
+      if (!video) return;
+      if (entry.isIntersecting && !calm && video.muted) video.play().catch(() => {});
+      else if (!entry.isIntersecting) video.pause();
+    }, {threshold: 0.35});
+    warm.observe(wrap);
+    play.observe(wrap);
+    return () => {warm.disconnect(); play.disconnect();};
   }, []);
 
-  return <section id="video" className="media-section section" aria-labelledby="vsl-heading">
+  function enableSound() {
+    const video = player.current;
+    if (!video) return;
+    video.muted = false;
+    video.currentTime = 0;
+    setMuted(false);
+    video.play().catch(() => {});
+  }
+
+  return <div className="media-band">
+    <Snow/>
+    <section id="video" className="media-section section" aria-labelledby="vsl-heading">
     <div className="section-heading media-heading">
       <span className="eyebrow">A LITTLE INSPIRATION</span>
       <h2 id="vsl-heading">See How Easy It Is to Make Christmas More Magical!</h2>
       <p>Discover a fun, screen-free Christmas activity your family can enjoy together.</p>
     </div>
-    <div ref={viewport} className="media-video-wrap">
-      {config.video && ready ? <video
-        className="media-video"
-        controls
-        playsInline
-        crossOrigin={config.captions ? 'anonymous' : undefined}
-        preload="metadata"
-        poster="/images/christmas-workshop.webp"
-        aria-label="Christmas coloring bundle video"
-        aria-describedby="vsl-note"
-        onError={() => setFailed(true)}
-      >
-        <source src={config.video}/>
-        {config.captions && <track kind="captions" src={config.captions} srcLang="en" label="English" default/>}
-        Your browser does not support this video. <a href={config.video}>Open the video.</a>
-      </video> : <div className="media-poster">
+    <div ref={viewport} className={`media-video-wrap${portrait ? ' media-video-wrap--portrait' : ''}${frameReady ? ' is-ready' : ''}`} style={ratio ? {aspectRatio: String(ratio), '--media-ratio': ratio} as CSSProperties : undefined}>
+      {config.video ? <>
+        <video
+          ref={player}
+          className="media-video"
+          controls={!muted}
+          muted={muted}
+          loop={muted}
+          playsInline
+          crossOrigin={config.captions ? 'anonymous' : undefined}
+          preload={preload}
+          poster={portrait ? undefined : '/images/christmas-workshop.webp'}
+          onLoadedMetadata={event => {const {videoWidth, videoHeight} = event.currentTarget; if (videoWidth && videoHeight) setRatio(videoWidth / videoHeight);}}
+          onLoadedData={() => setFrameReady(true)}
+          aria-label="Christmas coloring bundle video"
+          aria-describedby="vsl-note"
+          onError={() => setFailed(true)}
+        >
+          <source src={`${config.video}#t=0.001`} type={config.videoRatio ? 'video/mp4' : undefined}/>
+          {config.captions && <track kind="captions" src={config.captions} srcLang="en" label="English" default/>}
+          Your browser does not support this video. <a href={config.video}>Open the video.</a>
+        </video>
+        {!frameReady && !failed && <div className="media-loading" aria-hidden="true"><span/></div>}
+        {muted && !failed && <button type="button" className="media-sound" onClick={enableSound}>
+          <Volume2 size={18} aria-hidden="true"/> Tap to play with sound
+        </button>}
+      </> : <div className="media-poster">
         <img src="/images/christmas-workshop.webp" alt="Illustrative Christmas craft table with paper, crayons, and festive decorations" width="1400" height="933" srcSet="/images/christmas-workshop-420.webp 420w, /images/christmas-workshop-700.webp 700w, /images/christmas-workshop.webp 1400w" sizes="(max-width: 767px) calc(100vw - 44px), 988px" loading="lazy" decoding="async"/>
         {!config.video && <div className="media-poster-caption">
           <span className="media-status">VIDEO PREVIEW COMING SOON</span>
@@ -81,9 +127,10 @@ export function VslSection() {
       </div>}
     </div>
     <p className="media-note" id="vsl-note">
-      {failed ? <>The video could not be loaded. <a href={config.video!}>Open the video directly <ArrowRight size={12}/></a></> : config.video ? 'Use the player controls to watch. Sound plays only when you choose.' : 'Illustrative scene. The product video will be available here once it is published.'}
+      {failed ? <>The video could not be loaded. <a href={config.video!}>Open the video directly <ArrowRight size={12}/></a></> : config.video ? (muted ? 'The video plays silently. Tap the button to watch it with sound.' : 'Use the player controls to pause, replay or go full screen.') : 'Illustrative scene. The product video will be available here once it is published.'}
     </p>
-  </section>;
+    </section>
+  </div>;
 }
 
 export function ProductShowcase() {
@@ -108,7 +155,7 @@ export function ProductShowcase() {
   return <section id="inside" className="showcase-section" aria-labelledby="showcase-heading">
     <div className="section">
       <div className="section-heading showcase-heading">
-        <span className="eyebrow">SO MANY WAYS TO MAKE IT MERRY</span>
+        <span className="eyebrow eyebrow--highlight"><Sparkles size={16} aria-hidden="true"/> SO MANY WAYS TO MAKE IT MERRY <Sparkles size={16} aria-hidden="true"/></span>
         <h2 id="showcase-heading">Take a Peek Inside Your Christmas Coloring Bundle!</h2>
         <p>From cheerful Santas and playful reindeer to magical winter scenes, there's a festive surprise waiting on every page.</p>
       </div>
