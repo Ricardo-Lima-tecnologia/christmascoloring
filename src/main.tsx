@@ -109,12 +109,6 @@ const benefits: BenefitItem[] = [
     alt: 'Smiling mother and young boy holding a colorful homemade Christmas card',
     title: 'Download in Seconds, Print Anytime',
   },
-  {
-    Icon: Users,
-    tag: 'Unmatched Value',
-    title: 'Print as Many Copies as You Need',
-    text: 'Multiple children or hosting holiday playdates? Unlike store-bought physical books that can only be colored once, you can reprint favorite pages as often as you want.',
-  },
 ];
 
 const faqs = [
