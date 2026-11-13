@@ -80,12 +80,22 @@ const keyHighlights = [
   'Specially designed for children ages 4–8 with clean, engaging outlines',
 ];
 
-const benefits = [
+type BenefitItem = {
+  title: string;
+  image?: string;
+  imageSrcSet?: string;
+  alt?: string;
+  Icon?: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+  tag?: string;
+  text?: string;
+};
+
+const benefits: BenefitItem[] = [
   {
-    Icon: MonitorOff,
-    tag: 'Screen-Free Focus',
+    image: '/images/benefit-screen-free.webp',
+    imageSrcSet: '/images/benefit-screen-free-400.webp 400w, /images/benefit-screen-free-600.webp 600w, /images/benefit-screen-free.webp 1024w',
+    alt: 'Happy father and young daughter coloring Christmas pages together with holiday tree',
     title: 'Peaceful, Screen-Free Holiday Magic',
-    text: 'Give your kids a joyful, calming alternative to tablets and video games. Coloring engages creativity, improves concentration, and fills festive afternoons with pure happiness.',
   },
   {
     Icon: Heart,
@@ -350,14 +360,38 @@ function App() {
           </div>
 
           <div className="benefit-grid">
-            {benefits.map(({ Icon, tag, title, text }) => (
-              <article key={title} className="benefit-card">
-                <span className="benefit-badge">{tag}</span>
-                <span className="benefit-icon">
-                  <Icon size={26} strokeWidth={1.5} aria-hidden="true" />
-                </span>
-                <h3>{title}</h3>
-                <p>{text}</p>
+            {benefits.map(({ Icon, tag, title, text, image, imageSrcSet, alt }) => (
+              <article key={title} className={`benefit-card ${image ? 'benefit-card--media' : ''}`}>
+                {image ? (
+                  <>
+                    <div className="benefit-card-cover">
+                      <img
+                        src={image}
+                        srcSet={imageSrcSet}
+                        sizes="(max-width: 767px) calc(100vw - 48px), (max-width: 1024px) 45vw, 260px"
+                        alt={alt || title}
+                        loading="lazy"
+                        width="400"
+                        height="267"
+                      />
+                    </div>
+                    <div className="benefit-card-body">
+                      <h3>{title}</h3>
+                      {text && <p>{text}</p>}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {tag && <span className="benefit-badge">{tag}</span>}
+                    {Icon && (
+                      <span className="benefit-icon">
+                        <Icon size={26} strokeWidth={1.5} aria-hidden="true" />
+                      </span>
+                    )}
+                    <h3>{title}</h3>
+                    {text && <p>{text}</p>}
+                  </>
+                )}
               </article>
             ))}
           </div>
