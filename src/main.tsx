@@ -51,10 +51,10 @@ function ProductVisual({ small = false }: { small?: boolean }) {
       <div className="product-visual-frame">
         <img
           src="/images/christmas-coloring-bundle.webp"
-          alt="Premium printable Christmas coloring sheets and holiday cards arranged with crayons on a festive wooden table"
-          width="1536"
-          height="1024"
-          srcSet="/images/christmas-coloring-bundle-420.webp 420w, /images/christmas-coloring-bundle-700.webp 700w, /images/christmas-coloring-bundle-1100.webp 1100w, /images/christmas-coloring-bundle.webp 1536w"
+          alt="Christmas Kids Coloring Bundle with 100 printable coloring pages, cut-out activities, and bonus cards"
+          width="1024"
+          height="682"
+          srcSet="/images/christmas-coloring-bundle-420.webp 420w, /images/christmas-coloring-bundle-700.webp 700w, /images/christmas-coloring-bundle-1100.webp 1024w, /images/christmas-coloring-bundle.webp 1024w"
           sizes={small ? "(max-width: 767px) calc(100vw - 44px), 480px" : "(max-width: 767px) calc(100vw - 44px), (max-width: 1220px) 48vw, 620px"}
           fetchPriority={small ? 'auto' : 'high'}
           loading={small ? 'lazy' : 'eager'}
@@ -66,7 +66,7 @@ function ProductVisual({ small = false }: { small?: boolean }) {
         </div>
       </div>
       <figcaption className="product-visual-note">
-        Commercial campaign display. Includes 100 coloring pages plus 20 printable cards for home printing.
+        Includes 100 printable coloring & cut-out pages plus 20 bonus cards for easy home printing.
       </figcaption>
     </figure>
   );
