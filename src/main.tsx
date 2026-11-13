@@ -98,10 +98,10 @@ const benefits: BenefitItem[] = [
     title: 'Peaceful, Screen-Free Holiday Magic',
   },
   {
-    Icon: Heart,
-    tag: 'Family Connection',
+    image: '/images/benefit-family.webp',
+    imageSrcSet: '/images/benefit-family-400.webp 400w, /images/benefit-family-600.webp 600w, /images/benefit-family.webp 1024w',
+    alt: 'Happy children and teacher coloring Christmas drawings together at the table',
     title: 'Warm Memories Made Around the Table',
-    text: 'Sit together with hot cocoa, put on holiday tunes, and color alongside your little ones. These cozy creative moments become the childhood traditions they cherish forever.',
   },
   {
     Icon: Printer,
