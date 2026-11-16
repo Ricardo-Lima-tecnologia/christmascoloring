@@ -30,7 +30,8 @@ export const product = {
 } as const;
 
 export const config = {
-  checkout: checkout(env.VITE_KIWIFY_CHECKOUT_URL),
+  // Kiwify checkout is public (not a secret). Env var still wins if set.
+  checkout: checkout(env.VITE_KIWIFY_CHECKOUT_URL) ?? checkout('https://pay.kiwify.com/LVspzG6'),
   video: mediaSource(env.VITE_VSL_VIDEO_URL) ?? '/videos/family-christmas-coloring.mp4',
   // Known width/height of the bundled default video (720x1280) so the frame never jumps.
   videoRatio: mediaSource(env.VITE_VSL_VIDEO_URL) ? null : 720 / 1280,
