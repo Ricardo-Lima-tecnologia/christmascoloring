@@ -36,7 +36,9 @@ export const config = {
   // Known width/height of the bundled default video (720x1280) so the frame never jumps.
   videoRatio: mediaSource(env.VITE_VSL_VIDEO_URL) ? null : 720 / 1280,
   captions: mediaSource(env.VITE_VSL_CAPTIONS_URL),
-  pixel: /^\d{5,20}$/.test(env.VITE_META_PIXEL_ID || '') ? env.VITE_META_PIXEL_ID : null,
+  // Meta Pixel ID is public by design; env var still wins if set.
+  pixel: (/^\d{5,20}$/.test(env.VITE_META_PIXEL_ID || '') ? env.VITE_META_PIXEL_ID : null)
+    ?? (/^\d{5,20}$/.test('1829037778265676') ? '1829037778265676' : null),
   contact: env.VITE_CONTACT_EMAIL || '',
   privacy: env.VITE_PRIVACY_URL || '',
   terms: env.VITE_TERMS_URL || '',
