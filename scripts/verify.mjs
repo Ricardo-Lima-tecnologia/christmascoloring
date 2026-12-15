@@ -11,15 +11,16 @@ function configModule(env) {
   return moduleUrl(configSource.replace('import.meta.env', JSON.stringify(env)));
 }
 
+const fallbackCheckout = 'https://pay.kiwify.com/LVspzG6';
 const checkoutCases = [
-  ['', null],
-  ['INSERIR_LINK_REAL_DA_KIWIFY', null],
-  ['https://example.com/pay', null],
-  ['http://pay.kiwify.com.br/code', null],
-  ['https://kiwify.com.br.evil.test/pay', null],
-  ['https://kiwify.com.br@evil.test/pay', null],
-  ['https://user:secret@pay.kiwify.com.br/code', null],
-  ['https://pay.kiwify.com.br:8443/code', null],
+  ['', fallbackCheckout],
+  ['INSERIR_LINK_REAL_DA_KIWIFY', fallbackCheckout],
+  ['https://example.com/pay', fallbackCheckout],
+  ['http://pay.kiwify.com.br/code', fallbackCheckout],
+  ['https://kiwify.com.br.evil.test/pay', fallbackCheckout],
+  ['https://kiwify.com.br@evil.test/pay', fallbackCheckout],
+  ['https://user:secret@pay.kiwify.com.br/code', fallbackCheckout],
+  ['https://pay.kiwify.com.br:8443/code', fallbackCheckout],
   ['https://pay.kiwify.com.br/approved', 'https://pay.kiwify.com.br/approved'],
 ];
 for (const [url, expected] of checkoutCases) {
@@ -46,7 +47,7 @@ assert.equal(configured.config.video, '/videos/christmas.mp4');
 assert.equal(configured.config.captions, 'https://media.example.com/christmas.en.vtt');
 for (const value of ['javascript:alert(1)', '//evil.test/video.mp4', '/\\evil.test/video.mp4', 'http://media.example.com/video.mp4']) {
   const mod = await import(configModule({ VITE_VSL_VIDEO_URL: value, VITE_VSL_CAPTIONS_URL: value }));
-  assert.equal(mod.config.video, null);
+  assert.equal(mod.config.video, '/videos/family-christmas-coloring.mp4');
   assert.equal(mod.config.captions, null);
 }
 const { product } = configured;
@@ -57,36 +58,92 @@ assert.equal(product.mainCount, 100);
 assert.equal(product.bonusCount, 20);
 assert.equal(product.totalCount, product.mainCount + product.bonusCount);
 
-// Exercise real tracking code with browser stubs: consent boundaries and event deduplication.
+// Exercise real tracking code with browser stubs; no Meta script or network request runs.
 const pixelSource = readFileSync('src/pixel.ts', 'utf8');
-const pixelModule = await import(moduleUrl(pixelSource.replace("'./config'", JSON.stringify(configuredUrl))));
-const noCheckoutPixel = await import(moduleUrl(pixelSource.replace("'./config'", JSON.stringify(configModule({ VITE_META_PIXEL_ID: '1234567890' })))));
 const originalGlobals = Object.fromEntries(['window', 'document', 'localStorage'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
-let consent = '';
+let storedConsent = null;
+let storageFails = false;
 const scripts = [];
 Object.defineProperties(globalThis, {
   window: { configurable: true, writable: true, value: { location: { search: '' } } },
   document: { configurable: true, writable: true, value: { createElement: () => ({}), head: { append: script => scripts.push(script) } } },
-  localStorage: { configurable: true, writable: true, value: { getItem: () => consent } },
+  localStorage: { configurable: true, writable: true, value: {
+    getItem: () => { if (storageFails) throw new Error('Storage unavailable'); return storedConsent; },
+    setItem: (_key, value) => { if (storageFails) throw new Error('Storage unavailable'); storedConsent = value; },
+  } },
 });
+function resetBrowser(consent = null, failStorage = false) {
+  storedConsent = consent;
+  storageFails = failStorage;
+  scripts.length = 0;
+  delete window.fbq;
+  delete window._fbq;
+  delete window.__christmasPixelInitialized;
+}
+function importPixel(name, configUrl = configuredUrl) {
+  return import(`${moduleUrl(pixelSource.replace("'./config'", JSON.stringify(configUrl)))}#${name}`);
+}
+const expectedParameters = {
+  value: 18,
+  currency: 'USD',
+  content_ids: ['christmas-kids-bundle'],
+  content_type: 'product',
+};
 try {
-  pixelModule.trackCheckout();
-  assert.equal(scripts.length, 0, 'No tracking script before consent');
-  consent = 'yes';
-  noCheckoutPixel.trackCheckout();
-  assert.equal(scripts.length, 0, 'No checkout tracking without a configured destination');
+  resetBrowser();
+  const pixelModule = await importPixel('new-visitor');
   pixelModule.enablePixel();
   pixelModule.enablePixel();
+  assert.equal(scripts.length, 1, 'Only one Meta script per document');
+  assert.equal(scripts[0].async, true, 'Meta script is asynchronous');
+  assert.equal(window.fbq.queue.filter(args => args[0] === 'init').length, 1, 'Only one Pixel initialization');
+  const initialEvents = window.fbq.queue.filter(args => args[0] === 'track');
+  assert.equal(initialEvents.filter(args => args[1] === 'PageView').length, 1);
+  assert.equal(initialEvents.filter(args => args[1] === 'ViewContent').length, 1);
+  const pageView = initialEvents.find(args => args[1] === 'PageView');
+  const viewContent = initialEvents.find(args => args[1] === 'ViewContent');
+  assert.deepEqual(pageView[2], {});
+  assert.deepEqual(viewContent[2], expectedParameters);
+  assert(pageView[3].eventID && viewContent[3].eventID);
+  assert.notEqual(pageView[3].eventID, viewContent[3].eventID);
+
   pixelModule.trackCheckout();
-  const events = window.fbq.queue.filter(args => args[0] === 'track');
-  assert.equal(scripts.length, 1, 'Only one Meta script');
-  assert.equal(events.filter(args => args[1] === 'PageView').length, 1);
-  assert.equal(events.filter(args => args[1] === 'ViewContent').length, 1);
-  assert.equal(events.filter(args => args[1] === 'InitiateCheckout').length, 1);
-  assert(!events.some(args => args[1] === 'Purchase'));
-  consent = 'no';
   pixelModule.trackCheckout();
-  assert.equal(window.fbq.queue.filter(args => args[1] === 'InitiateCheckout').length, 1, 'Declined consent blocks CTA tracking');
+  const checkoutEvents = window.fbq.queue.filter(args => args[0] === 'track' && args[1] === 'InitiateCheckout');
+  assert.equal(checkoutEvents.length, 2, 'One InitiateCheckout per click');
+  for (const event of checkoutEvents) {
+    assert.deepEqual(event[2], expectedParameters);
+    assert(event[3].eventID);
+  }
+  assert.equal(new Set(checkoutEvents.map(event => event[3].eventID)).size, 2, 'Unique ID per checkout click');
+  assert(!window.fbq.queue.some(args => args[1] === 'Purchase'));
+
+  pixelModule.revokePixel();
+  assert.equal(storedConsent, 'no', 'Withdrawal persists the legacy opt-out value');
+  assert.equal(window.fbq.queue.at(-1)[0], 'consent');
+  assert.equal(window.fbq.queue.at(-1)[1], 'revoke');
+  const queueLengthAfterRevoke = window.fbq.queue.length;
+  pixelModule.trackCheckout();
+  pixelModule.enablePixel();
+  assert.equal(window.fbq.queue.length, queueLengthAfterRevoke, 'Withdrawal suppresses all subsequent events');
+
+  resetBrowser('no');
+  const declinedPixel = await importPixel('persisted-opt-out');
+  declinedPixel.enablePixel();
+  declinedPixel.trackCheckout();
+  assert.equal(scripts.length, 0, 'Persisted opt-out prevents script loading on reload');
+  assert.equal(window.fbq, undefined, 'Persisted opt-out prevents every Pixel call on reload');
+
+  resetBrowser(null, true);
+  const resilientPixel = await importPixel('storage-failure');
+  resilientPixel.enablePixel();
+  resilientPixel.trackCheckout();
+  assert.equal(scripts.length, 1, 'Storage read failure does not break initialization');
+  resilientPixel.revokePixel();
+  const queueAfterFailedPersistence = window.fbq.queue.length;
+  resilientPixel.trackCheckout();
+  assert.equal(window.fbq.queue.length, queueAfterFailedPersistence, 'In-memory opt-out survives storage write failure');
+
 } finally {
   for (const [key, descriptor] of Object.entries(originalGlobals)) {
     if (descriptor) Object.defineProperty(globalThis, key, descriptor);
@@ -115,4 +172,4 @@ for (const match of uiSource.matchAll(/["'](\/(?:images|previews)\/[^"']+\.(?:we
   assert(existsSync(`dist${match[1]}`), `Missing image ${match[1]}`);
 }
 assert(!/fbq\??\.?(?:\(|\s*\()\s*['"]track['"]\s*,\s*['"]Purchase['"]/.test(uiSource));
-console.log('PASS: checkout allowlist, safe attribution, VSL source validation, 100+20 offer, consent-aware checkout tracking, event deduplication, metadata, assets and internal links.');
+console.log('PASS: checkout allowlist, safe attribution, VSL source validation, 100+20 offer, opt-out-aware Pixel tracking, unique event IDs, metadata, assets and internal links.');

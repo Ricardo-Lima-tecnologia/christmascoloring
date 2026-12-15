@@ -7,14 +7,46 @@ type Pixel = ((...args: unknown[]) => void) & {
   loaded?: boolean;
   version?: string;
 };
-declare global { interface Window { fbq?: Pixel; _fbq?: Pixel } }
+declare global {
+  interface Window {
+    fbq?: Pixel;
+    _fbq?: Pixel;
+    __christmasPixelInitialized?: boolean;
+  }
+}
+
+let optedOut: boolean | null = null;
+
+function hasOptedOut() {
+  if (optedOut !== null) return optedOut;
+  try {
+    optedOut = localStorage.getItem('christmas-marketing') === 'no';
+  } catch {
+    // Storage can be unavailable; an unreadable preference is not an opt-out.
+    optedOut = false;
+  }
+  return optedOut;
+}
+
+function eventId(eventName: string) {
+  const unique = globalThis.crypto?.randomUUID?.()
+    ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return `${eventName.toLowerCase()}-${unique}`;
+}
+
+function eventParameters() {
+  return {
+    value: product.price,
+    currency: product.currency,
+    content_ids: ['christmas-kids-bundle'],
+    content_type: 'product',
+  };
+}
 
 export function enablePixel() {
-  if (!config.pixel) return;
-  if (window.fbq) {
-    window.fbq('consent', 'grant');
-    return;
-  }
+  if (!config.pixel || hasOptedOut() || window.__christmasPixelInitialized) return;
+  window.__christmasPixelInitialized = true;
+
   const pixel = function (...args: unknown[]) {
     if (pixel.callMethod) pixel.callMethod(...args);
     else pixel.queue.push(args);
@@ -25,34 +57,34 @@ export function enablePixel() {
   pixel.version = '2.0';
   window.fbq = pixel;
   window._fbq = pixel;
+
   const script = document.createElement('script');
   script.async = true;
   script.src = 'https://connect.facebook.net/en_US/fbevents.js';
   document.head.append(script);
+
   pixel('consent', 'grant');
-  pixel('init', config.pixel);
-  pixel('track', 'PageView');
-  pixel('track', 'ViewContent', {
-    content_name: '100 Christmas Coloring Pages + 20 Free Christmas Cards',
-    content_ids: ['christmas-kids-bundle'],
-    content_type: 'product',
-    value: product.price,
-    currency: product.currency,
-  });
+  pixel('init', config.pixel, {}, { agent: 'lovable' });
+  pixel('track', 'PageView', {}, { eventID: eventId('PageView') });
+  pixel('track', 'ViewContent', eventParameters(), { eventID: eventId('ViewContent') });
+}
+
+export function revokePixel() {
+  optedOut = true;
+  try {
+    localStorage.setItem('christmas-marketing', 'no');
+  } catch {
+    // The in-memory opt-out still applies when storage is unavailable.
+  }
+  window.fbq?.('consent', 'revoke');
 }
 
 export function trackCheckout() {
-  if (!config.checkout || !config.pixel) return;
-  try {
-    if (localStorage.getItem('christmas-marketing') !== 'yes') return;
-  } catch { return; }
+  if (!config.checkout || hasOptedOut()) return;
   enablePixel();
-  window.fbq?.('track', 'InitiateCheckout', {
-    content_ids: ['christmas-kids-bundle'],
-    content_type: 'product',
-    num_items: 1,
-    value: product.price,
-    currency: product.currency,
+  if (hasOptedOut()) return;
+  window.fbq?.('track', 'InitiateCheckout', eventParameters(), {
+    eventID: eventId('InitiateCheckout'),
   });
   // Successful payment must be verified by Kiwify; landing clicks never fire Purchase.
 }

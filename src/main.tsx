@@ -6,10 +6,13 @@ import {
   Users, FileText, Smile, Menu, X,
 } from 'lucide-react';
 import { config, getCheckoutUrl, product } from './config';
-import { enablePixel, trackCheckout } from './pixel';
+import { enablePixel, revokePixel, trackCheckout } from './pixel';
 import { ProductShowcase, VslSection } from './components/Media';
 import { Snow } from './components/Snow';
 import './style.css';
+
+// Module scope runs once per document, before rendering or visitor interaction.
+enablePixel();
 
 type CTAProps = { children?: React.ReactNode; compact?: boolean; className?: string };
 function PurchaseCTA({ children = 'YES! GET MY CHRISTMAS BUNDLE NOW 🎄', compact = false, className = '' }: CTAProps) {
@@ -203,13 +206,6 @@ const faqs = [
 ];
 
 function App() {
-  const [consent, setConsent] = useState(() => {
-    try {
-      return localStorage.getItem('christmas-marketing') || '';
-    } catch {
-      return '';
-    }
-  });
   const [footerVisible, setFooterVisible] = useState(false);
   const footer = useRef<HTMLElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -251,27 +247,11 @@ function App() {
   }, [menuOpen]);
 
   useEffect(() => {
-    if (consent === 'yes') enablePixel();
-    else window.fbq?.('consent', 'revoke');
-  }, [consent]);
-
-  useEffect(() => {
     if (!footer.current || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(([entry]) => setFooterVisible(entry.isIntersecting));
     observer.observe(footer.current);
     return () => observer.disconnect();
   }, []);
-
-  function chooseConsent(value: string) {
-    setConsent(value);
-    try {
-      localStorage.setItem('christmas-marketing', value);
-    } catch {
-      /* Marketing remains optional. */
-    }
-  }
-
-  const consentOpen = Boolean(config.pixel && !consent);
 
   return (
     <>
@@ -667,7 +647,7 @@ function App() {
             ].map(([label, url]) => url && <a href={url} key={label}>{label}</a>)}
             <a href="#digital">Digital Product Information</a>
             {config.pixel && (
-              <button type="button" onClick={() => chooseConsent('')}>
+              <button type="button" onClick={revokePixel}>
                 Cookie Preferences
               </button>
             )}
@@ -691,7 +671,7 @@ function App() {
 
       {/* FLOATING PURCHASE CHASER (all screen sizes) */}
       {!chaserDismissed && (() => {
-        const hidden = !pastHero || consentOpen;
+        const hidden = !pastHero;
         const days = daysUntilChristmas();
         return (
           <aside
@@ -714,21 +694,6 @@ function App() {
         );
       })()}
 
-      {/* COOKIE CONSENT BANNER */}
-      {consentOpen && (
-        <aside className="consent" aria-label="Marketing cookie preferences">
-          <div>
-            <strong>Your Cookie Preferences</strong>
-            <p>
-              Allow Meta marketing cookies to help us measure page visits? Optional tracking stays disabled until you choose to accept.
-            </p>
-          </div>
-          <div className="consent-actions">
-            <button type="button" onClick={() => chooseConsent('no')}>Decline</button>
-            <button type="button" onClick={() => chooseConsent('yes')}>Accept</button>
-          </div>
-        </aside>
-      )}
     </>
   );
 }
