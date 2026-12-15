@@ -110,12 +110,11 @@ try {
   pixelModule.trackCheckout();
   pixelModule.trackCheckout();
   const checkoutEvents = window.fbq.queue.filter(args => args[0] === 'track' && args[1] === 'InitiateCheckout');
-  assert.equal(checkoutEvents.length, 2, 'One InitiateCheckout per click');
+  assert.equal(checkoutEvents.length, 1, 'One InitiateCheckout per page load');
   for (const event of checkoutEvents) {
     assert.deepEqual(event[2], expectedParameters);
     assert(event[3].eventID);
   }
-  assert.equal(new Set(checkoutEvents.map(event => event[3].eventID)).size, 2, 'Unique ID per checkout click');
   assert(!window.fbq.queue.some(args => args[1] === 'Purchase'));
 
   pixelModule.revokePixel();

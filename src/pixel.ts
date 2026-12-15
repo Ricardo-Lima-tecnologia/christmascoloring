@@ -16,6 +16,7 @@ declare global {
 }
 
 let optedOut: boolean | null = null;
+let checkoutTracked = false;
 
 function hasOptedOut() {
   if (optedOut !== null) return optedOut;
@@ -80,10 +81,11 @@ export function revokePixel() {
 }
 
 export function trackCheckout() {
-  if (!config.checkout || hasOptedOut()) return;
+  if (!config.checkout || checkoutTracked || hasOptedOut()) return;
   enablePixel();
-  if (hasOptedOut()) return;
-  window.fbq?.('track', 'InitiateCheckout', eventParameters(), {
+  if (hasOptedOut() || !window.fbq) return;
+  checkoutTracked = true;
+  window.fbq('track', 'InitiateCheckout', eventParameters(), {
     eventID: eventId('InitiateCheckout'),
   });
   // Successful payment must be verified by Kiwify; landing clicks never fire Purchase.
