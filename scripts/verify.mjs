@@ -118,30 +118,22 @@ try {
   assert(!window.fbq.queue.some(args => args[1] === 'Purchase'));
 
   pixelModule.revokePixel();
-  assert.equal(storedConsent, 'no', 'Withdrawal persists the legacy opt-out value');
-  assert.equal(window.fbq.queue.at(-1)[0], 'consent');
-  assert.equal(window.fbq.queue.at(-1)[1], 'revoke');
-  const queueLengthAfterRevoke = window.fbq.queue.length;
-  pixelModule.trackCheckout();
-  pixelModule.enablePixel();
-  assert.equal(window.fbq.queue.length, queueLengthAfterRevoke, 'Withdrawal suppresses all subsequent events');
+  assert.deepEqual(window.fbq.queue.at(-1), ['consent', 'revoke']);
+  assert.equal(storedConsent, null, 'Opt-out writes nothing to storage');
 
-  resetBrowser('no');
-  const declinedPixel = await importPixel('persisted-opt-out');
-  declinedPixel.enablePixel();
-  declinedPixel.trackCheckout();
-  assert.equal(scripts.length, 0, 'Persisted opt-out prevents script loading on reload');
-  assert.equal(window.fbq, undefined, 'Persisted opt-out prevents every Pixel call on reload');
-
-  resetBrowser(null, true);
-  const resilientPixel = await importPixel('storage-failure');
-  resilientPixel.enablePixel();
-  resilientPixel.trackCheckout();
-  assert.equal(scripts.length, 1, 'Storage read failure does not break initialization');
-  resilientPixel.revokePixel();
-  const queueAfterFailedPersistence = window.fbq.queue.length;
-  resilientPixel.trackCheckout();
-  assert.equal(window.fbq.queue.length, queueAfterFailedPersistence, 'In-memory opt-out survives storage write failure');
+  // Any previously stored value, or unavailable storage, must not stop the Pixel.
+  for (const [name, stored, fails] of [['legacy-no', 'no', false], ['legacy-yes', 'yes', false], ['legacy-empty', '', false], ['storage-failure', null, true]]) {
+    resetBrowser(stored, fails);
+    const pixel = await importPixel(name);
+    pixel.enablePixel();
+    pixel.trackCheckout();
+    assert.equal(scripts.length, 1, `Pixel loads with ${name}`);
+    assert.equal(window.fbq.queue.filter(args => args[0] === 'init').length, 1);
+    for (const event of ['PageView', 'ViewContent', 'InitiateCheckout']) {
+      assert.equal(window.fbq.queue.filter(args => args[0] === 'track' && args[1] === event).length, 1, `${event} fires with ${name}`);
+    }
+  }
+  assert(!/localStorage|sessionStorage|christmas-marketing/.test(pixelSource), 'Pixel never touches storage');
 
 } finally {
   for (const [key, descriptor] of Object.entries(originalGlobals)) {

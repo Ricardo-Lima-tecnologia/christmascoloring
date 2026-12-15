@@ -15,19 +15,7 @@ declare global {
   }
 }
 
-let optedOut: boolean | null = null;
 let checkoutTracked = false;
-
-function hasOptedOut() {
-  if (optedOut !== null) return optedOut;
-  try {
-    optedOut = localStorage.getItem('christmas-marketing') === 'no';
-  } catch {
-    // Storage can be unavailable; an unreadable preference is not an opt-out.
-    optedOut = false;
-  }
-  return optedOut;
-}
 
 function eventId(eventName: string) {
   const unique = globalThis.crypto?.randomUUID?.()
@@ -45,7 +33,7 @@ function eventParameters() {
 }
 
 export function enablePixel() {
-  if (!config.pixel || hasOptedOut() || window.__christmasPixelInitialized) return;
+  if (!config.pixel || window.__christmasPixelInitialized) return;
   window.__christmasPixelInitialized = true;
 
   const pixel = function (...args: unknown[]) {
@@ -64,26 +52,20 @@ export function enablePixel() {
   script.src = 'https://connect.facebook.net/en_US/fbevents.js';
   document.head.append(script);
 
-  pixel('consent', 'grant');
   pixel('init', config.pixel, {}, { agent: 'lovable' });
   pixel('track', 'PageView', {}, { eventID: eventId('PageView') });
   pixel('track', 'ViewContent', eventParameters(), { eventID: eventId('ViewContent') });
 }
 
+// Opt-out only: Meta stops sending events for the rest of this page view. Nothing is stored or read back.
 export function revokePixel() {
-  optedOut = true;
-  try {
-    localStorage.setItem('christmas-marketing', 'no');
-  } catch {
-    // The in-memory opt-out still applies when storage is unavailable.
-  }
   window.fbq?.('consent', 'revoke');
 }
 
 export function trackCheckout() {
-  if (!config.checkout || checkoutTracked || hasOptedOut()) return;
+  if (!config.checkout || checkoutTracked) return;
   enablePixel();
-  if (hasOptedOut() || !window.fbq) return;
+  if (!window.fbq) return;
   checkoutTracked = true;
   window.fbq('track', 'InitiateCheckout', eventParameters(), {
     eventID: eventId('InitiateCheckout'),
